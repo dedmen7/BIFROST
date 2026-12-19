@@ -1,11 +1,17 @@
-FROM rust:1.96-alpine AS builder
-RUN apk add --no-cache musl-dev
+FROM alpine:3.23 AS binary
+ARG BUILD_VERSION=0.1.1
 WORKDIR /build
-COPY Cargo.toml Cargo.lock ./
-COPY src/ src/
-RUN cargo build --locked --release --jobs 2
+COPY package/ ./
+RUN set -eu; \
+    file="bifrost-$(apk --print-arch)"; \
+    if [ ! -f "$file" ]; then \
+        wget -O "$file" "https://github.com/dedmen7/BIFROST/releases/download/v${BUILD_VERSION}/$file"; \
+    fi; \
+    grep "  ${file}$" SHA256SUMS > selected.sha256; \
+    sha256sum -c selected.sha256; \
+    mv "$file" bifrost; chmod 755 bifrost
 
 FROM alpine:3.23
-COPY --from=builder /build/target/release/bifrost /usr/local/bin/bifrost
+COPY --from=binary /build/bifrost /usr/local/bin/bifrost
 ENTRYPOINT ["/usr/local/bin/bifrost"]
 CMD ["--home-assistant"]

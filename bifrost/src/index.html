@@ -42,13 +42,24 @@ dl{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:13px}
 dt{color:var(--muted)}dd{margin:0;text-align:right}
 footer{padding-top:20px}#empty{padding:30px;text-align:center;border:1px dashed var(--line);border-radius:14px}
 @media(max-width:640px){.hero{padding:20px}.art{opacity:.2}.metrics{gap:12px 24px}input{width:100%}button{padding:8px 11px}.brand{font-size:14px;letter-spacing:2px}}
+@media(prefers-color-scheme:light){
+:root{color-scheme:light;--ink:white;--muted:#516579;--line:#d7e1e9;--mint:#04735e;--sky:#155fa8}
+body{background:#f4f7fa;color:#192838}
+.hero{color:#eff5ff;--muted:#bdd1e1;--mint:#78f3cd}
+article{background:white}
+.values span{background:#eff4f9}
+button[aria-pressed=true]{background:#e2f5ef;border-color:#76b6a4}
+.warn{color:#994500}
+.brand svg{background:#101a28;border-radius:9px;padding:3px}
+}
+@media(max-width:420px){.hero{padding:16px}.metrics{display:grid;grid-template-columns:repeat(2,1fr)}#tabs{gap:5px}button{padding:8px 10px}article{padding:16px}}
 </style>
 </head>
 <body>
 <main>
 <header>
 <div class="brand"><svg width="40" height="32" viewBox="0 0 40 32" fill="none" stroke-width="3" aria-hidden="true"><path d="M2 28Q20-17 38 28" stroke="#78f3cd"/><path d="M8 28Q20-3 32 28" stroke="#85bcff"/><path d="M14 28Q20 11 26 28" stroke="#b09bff"/></svg>BIFROST</div>
-<small>Alleen lezen · v0.1.0</small>
+<small>Alleen lezen · v0.1.1</small>
 </header>
 <section class="hero">
 <svg class="art" viewBox="0 0 500 220" preserveAspectRatio="xMaxYMid slice" fill="none" aria-hidden="true">

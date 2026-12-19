@@ -1,5 +1,8 @@
 name: Check BIFROST
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
 permissions:
   contents: read
 
@@ -23,6 +26,32 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker build --tag bifrost:test bifrost
+      - run: docker build -f bifrost/Dockerfile.source --tag bifrost:test bifrost
       - name: Check Ingress and MQTT on an isolated network
         run: bash bifrost/tests/container.sh
+
+  install:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install using the app repository
+        run: |
+          version=$(awk -F '"' '/^version:/{print $2}' bifrost/config.yaml)
+          docker build --build-arg BUILD_VERSION="$version" --tag bifrost:test bifrost
+          bash bifrost/tests/container.sh
+      - name: Install using the local app archive
+        run: |
+          version=$(awk -F '"' '/^version:/{print $2}' bifrost/config.yaml)
+          curl -fsSL --retry 3 "https://github.com/dedmen7/BIFROST/releases/download/v$version/BIFROST-$version.zip" -o app.zip
+          unzip -q app.zip -d "$RUNNER_TEMP/local_apps"
+          app="$RUNNER_TEMP/local_apps/bifrost"
+          for entry in Dockerfile package/SHA256SUMS config.yaml icon.png; do
+            cmp "bifrost/$entry" "$app/$entry"
+          done
+          docker build --network none --no-cache --tag bifrost:test "$app"
+          bash bifrost/tests/container.sh

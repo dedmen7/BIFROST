@@ -1,5 +1,5 @@
 name: BIFROST
-version: "0.1.0"
+version: "0.1.1"
 slug: bifrost
 description: Observe Zigbee2MQTT devices, FP300 sensors and Shelly switches without controlling them.
 url: https://github.com/dedmen7/BIFROST
