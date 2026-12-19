@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIFROST · Netwerk</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#a2b3c5;--line:#26374b;--mint:#78f3cd;--sky:#85bcff;--ink:#0c1420}
+body{margin:0;background:#090f19;color:#eff5ff;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1080px,93%);margin:auto;padding:26px 0 60px}
+header,.row,nav,.brand,.metrics{display:flex;align-items:center;gap:12px}
+header,.row,nav{justify-content:space-between}
+.brand{font-size:17px;font-weight:800;letter-spacing:4px}
+small,.sub,footer{font-size:13px;color:var(--muted)}
+.hero{border:1px solid #2a4357;background:linear-gradient(112deg,#102b38,#152037 68%,#24203c);border-radius:20px;margin:26px 0 28px;padding:27px 32px;position:relative;overflow:hidden}
+.art{position:absolute;right:0;bottom:0;height:100%;width:52%;pointer-events:none;opacity:.8}
+.hero>div{position:relative}
+h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.7px;margin:4px 0}
+p{margin:0}
+.metrics{flex-wrap:wrap;gap:12px 40px;margin-top:24px}
+.metrics b{font-size:25px;display:block;font-variant-numeric:tabular-nums}
+#signal{color:var(--mint);font-size:12px;font-weight:700;letter-spacing:1.6px}
+#signal.warn,.warn{color:#ffcb83}
+nav{flex-wrap:wrap;margin-bottom:18px}
+button,input{font:inherit;color:inherit;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 15px}
+button{cursor:pointer;font-size:14px}
+button[aria-pressed=true]{color:var(--mint);background:#12352f;border-color:#246252}
+button:hover,input:focus{border-color:var(--mint)}
+input{max-width:100%;width:240px}
+#tabs{display:flex;gap:7px;flex-wrap:wrap}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+article{border:1px solid var(--line);border-radius:16px;padding:20px;background:#101a28;min-width:0}
+h2{font-size:19px;letter-spacing:-.4px;margin:12px 0 0;overflow-wrap:anywhere}
+.tag{color:var(--sky);font-weight:650;font-size:13px}
+.positive{color:var(--mint)}
+.values{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 10px}
+.values span{border-radius:8px;background:#1a293c;padding:6px 10px;font-size:14px}
+details{margin-top:14px}
+summary{cursor:pointer;font-size:13px;color:var(--sky)}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:13px}
+dt{color:var(--muted)}dd{margin:0;text-align:right}
+footer{padding-top:20px}#empty{padding:30px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+@media(max-width:640px){.hero{padding:20px}.art{opacity:.2}.metrics{gap:12px 24px}input{width:100%}button{padding:8px 11px}.brand{font-size:14px;letter-spacing:2px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg width="40" height="32" viewBox="0 0 40 32" fill="none" stroke-width="3" aria-hidden="true"><path d="M2 28Q20-17 38 28" stroke="#78f3cd"/><path d="M8 28Q20-3 32 28" stroke="#85bcff"/><path d="M14 28Q20 11 26 28" stroke="#b09bff"/></svg>BIFROST</div>
+<small>Alleen lezen · v0.1.0</small>
+</header>
+<section class="hero">
+<svg class="art" viewBox="0 0 500 220" preserveAspectRatio="xMaxYMid slice" fill="none" aria-hidden="true">
+<defs><linearGradient id="a"><stop stop-color="#6fffd3" stop-opacity="0"/><stop offset=".58" stop-color="#6fffd3"/><stop offset="1" stop-color="#998aff"/></linearGradient>
+<path id="arc" d="M10 250 Q310 -140 530 222" stroke="url(#a)"/></defs>
+<g opacity=".6"><use href="#arc"/><use href="#arc" y="12"/><use href="#arc" y="24"/><use href="#arc" y="36"/><use href="#arc" y="48"/><use href="#arc" y="60"/><use href="#arc" y="72"/><use href="#arc" y="84"/><use href="#arc" y="96"/></g>
+<g fill="#b3ffe9"><circle cx="286" cy="48" r="4"/><circle cx="204" cy="100" r="3"/><circle cx="427" cy="134" r="4"/></g>
+</svg>
+<div><div id="signal" role="status">VERBINDEN</div>
+<h1>Netwerkoverzicht</h1>
+<p class="sub" id="status">Wachten op gegevens…</p>
+<div class="metrics">
+<div><small>Zigbee</small><b id="total">–</b></div>
+<div><small>FP300</small><b id="sensors">–</b></div>
+<div><small>Offline gemeld</small><b id="offline">–</b></div>
+<div><small>Updates</small><b id="updates">–</b></div>
+</div></div>
+</section>
+<nav aria-label="Apparaten">
+<div id="tabs"><button aria-pressed="true">Alles</button><button>FP300</button><button>Shelly</button><button>Offline</button></div>
+<input type="search" id="search" placeholder="Zoek naam of model" aria-label="Zoek naam of model">
+</nav>
+<div id="grid"></div>
+<p id="empty" hidden></p>
+<footer>Waarden uit het laatste bericht. Een onbekende status zegt niets over de bereikbaarheid van het apparaat.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let data,filter='Alles';
+const fields={
+  pir_detection:'PIR-beweging',presence_detection_options:'Detectiemodus',motion_sensitivity:'Gevoeligheid',
+  absence_delay_timer:'Afwezig na (s)',pir_detection_interval:'PIR-interval (s)',detection_range:'Radarbereik (m)',
+  ai_sensitivity_adaptive:'Adaptieve gevoeligheid',ai_interference_source_selfidentification:'Storingsdetectie',
+  light_sampling_period:'Lichtmeting (s)',light_reporting_interval:'Lichtinterval (s)',light_reporting_threshold:'Lichtdrempel (lx)',
+  temp_and_humidity_sampling_period:'Klimaatmeting (s)',temp_reporting_interval:'Temperatuurinterval (s)',
+  temp_reporting_threshold:'Temperatuurdrempel (°C)',humidity_reporting_interval:'Vochtinterval (s)',
+  humidity_reporting_threshold:'Vochtdrempel (%)',linkquality:'Zigbee LQI',color_temp:'Kleurtemperatuur (mired)'
+};
+function range(mask){
+  const spans=[];
+  for(let i=0;i<24;i++){
+    if(!(mask & (1<<i)))continue;
+    let first=i;
+    while(i<23 && mask & (1<<(i+1)))i++;
+    spans.push(first/4+'–'+(i+1)/4);
+  }
+  return spans.join(', ')||'Geen';
+}
+function label(key,value){
+  if(key==='detection_range')return range(value);
+  return ({true:'Ja',false:'Nee',ON:'Aan',OFF:'Uit',both:'PIR + radar',mmwave:'Radar',pir:'PIR',low:'Laag',medium:'Gemiddeld',high:'Hoog'})[value]??value;
+}
+function add(parent,type,text,cls=''){
+  const el=document.createElement(type);el.className=cls;el.textContent=text;parent.append(el);return el;
+}
+function render(){
+  if(!data)return;
+  const query=$('search').value.toLowerCase();
+  const grid=$('grid'),opened=new Set([...grid.querySelectorAll('details[open]')].map(e=>e.dataset.key));
+  grid.replaceChildren();
+  for(const {name,reading:r,age} of data.devices){
+    if(filter==='Offline'?r.availability!==false:filter!=='Alles'&&!r.category.startsWith(filter))continue;
+    if(![name,r.model,r.vendor].join(' ').toLowerCase().includes(query))continue;
+    const card=add(grid,'article',''),row=add(card,'div','','row');
+    add(row,'span',r.category,'tag');
+    const online=r.availability;
+    add(row,'small',data.demo?'Voorbeeld':online==null?'Onbekend':online?'● Online':'● Offline',online==null?'':online?'positive':'warn');
+    add(card,'h2',name);
+    add(card,'small',[r.vendor,r.model].filter(Boolean).join(' · '));
+    const values=add(card,'div','','values'),v=r.values;
+    if(v.presence!=null)add(values,'span',v.presence?'Aanwezig':'Afwezig',v.presence?'positive':'');
+    if(v.state!=null)add(values,'span',({ON:'Aan',OFF:'Uit',true:'Aan',false:'Uit'})[v.state]??v.state);
+    if(v.brightness!=null)add(values,'span','Helderheid '+v.brightness+(r.category==='Shelly · MQTT'?'%':' / 254'));
+    for(const [key,unit] of Object.entries({illuminance:' lx',temperature:' °C',humidity:'% RV',battery:'% batterij',power:' W',target_distance:' m'})){
+      if(v[key]!=null)add(values,'span',v[key]+unit);
+    }
+    add(card,'small',data.demo?'Gesimuleerde waarden':age==null?'Nog geen live bericht':('Laatste update '+(age<60?age+' s':Math.floor(age/60)+' min')+' geleden'));
+    const extra=Object.keys(fields).filter(k=>v[k]!=null);
+    if(extra.length){
+      const detail=add(card,'details','');detail.dataset.key=r.category+name;detail.open=opened.has(detail.dataset.key);
+      add(detail,'summary','Meetgegevens en instellingen');const dl=add(detail,'dl','');
+      for(const k of extra){add(dl,'dt',fields[k]);add(dl,'dd',label(k,v[k]))}
+    }
+  }
+  $('empty').hidden=grid.childElementCount>0;
+  $('empty').textContent=data.devices.length?'Geen overeenkomsten.':'Wachten op de apparatenlijst van Zigbee2MQTT…';
+}
+$('search').oninput=render;
+for(const btn of $('tabs').children)btn.onclick=()=>{
+  filter=btn.textContent;
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',String(b===btn));
+  render();
+};
+let previous='';
+async function poll(){
+  try{
+    const response=await fetch('./api/snapshot',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(!response.ok)throw Error();
+    data=await response.json();
+    $('signal').textContent=data.demo?'DEMO':!data.connected?'MQTT NIET VERBONDEN':data.bridge===false?'ZIGBEE2MQTT OFFLINE':data.bridge?'VERBONDEN':'MQTT VERBONDEN';
+    $('signal').className=!data.demo&&(!data.connected||!data.bridge)?'warn':'';
+    $('status').textContent=data.demo?'Voorbeeldgegevens · geen netwerkverbinding met apparaten':!data.connected?'Automatisch opnieuw verbinden · eerdere metingen kunnen verouderd zijn':data.bridge==null?'Status van Zigbee2MQTT nog onbekend':data.bridge?'Zigbee2MQTT online · passieve ontvangst':'Laatste bekende waarden · geen nieuwe Zigbee-gegevens';
+    $('total').textContent=data.zigbee;
+    $('sensors').textContent=data.devices.filter(d=>d.reading.category==='FP300').length;
+    $('offline').textContent=data.devices.filter(d=>d.reading.availability===false).length;
+    $('updates').textContent=data.updates;
+    const key=JSON.stringify(data);
+    if(key!==previous){render();previous=key}
+  }catch{
+    $('signal').textContent='DASHBOARD OFFLINE';$('signal').className='warn';
+    $('status').textContent='Geen verbinding met BIFROST · waarden kunnen verouderd zijn';
+  }finally{setTimeout(poll,3000)}
+}
+poll();
+</script>
+</body>
+</html>

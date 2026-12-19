@@ -1,0 +1,38 @@
+name: Check BIFROST
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bifrost
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.96.0 --profile minimal --component rustfmt,clippy
+      - run: cargo +1.96.0 fmt --check
+      - run: cargo +1.96.0 clippy --locked --all-targets -- -D warnings
+      - run: cargo +1.96.0 test --locked
+  container:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag bifrost:test bifrost
+      - name: Check startup and Ingress restriction
+        run: |
+          docker run -d --name observer --network none \
+            -v "$PWD/bifrost/tests/options.json:/data/options.json:ro" bifrost:test
+          trap 'docker logs observer; docker rm -f observer' EXIT
+          for i in {1..10}; do
+            if docker exec observer wget -O - http://127.0.0.1:8099/health 2>&1 | grep -q '403'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
